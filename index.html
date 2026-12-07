@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>other half</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="app">
+    <header class="header">
+      <h1 class="brand">other half</h1>
+      <p class="pill">★ 4 poses · 1 song · 2 cities</p>
+    </header>
+
+    <!-- Landing View -->
+    <section id="view-landing" class="view active">
+      <p id="landing-desc" class="subtitle">
+        Take your half of every photo to the song, then send the link. Your friend finishes each pose on the same beat, from wherever they are.
+      </p>
+
+      <div class="preview-card">
+        <div class="preview-half left"><span>your half</span></div>
+        <div class="preview-divider"></div>
+        <div class="preview-half right"><span>their half</span></div>
+      </div>
+
+      <div class="actions">
+        <button id="btn-start" class="btn primary">Start</button>
+        <button id="btn-start-own-landing" class="btn ghost hidden">Start your own</button>
+      </div>
+    </section>
+
+    <!-- Camera Booth View -->
+    <section id="view-booth" class="view">
+      <div class="booth-meta">
+        <span id="pose-counter" class="badge">1/4</span>
+        <span id="role-label" class="role-label">your half</span>
+      </div>
+
+      <div class="stage" id="stage">
+        <div class="half-slot" id="slot-left">
+          <img id="partner-img" class="hidden" alt="Partner half" />
+          <video id="video-left" autoplay playsinline muted class="camera-feed"></video>
+          <span class="slot-tag">your half</span>
+        </div>
+        <div class="stage-divider"></div>
+        <div class="half-slot" id="slot-right">
+          <video id="video-right" autoplay playsinline muted class="camera-feed hidden"></video>
+          <div id="right-placeholder" class="slot-placeholder">waiting for<br />their half</div>
+          <span class="slot-tag">their half</span>
+        </div>
+
+        <div id="countdown" class="countdown hidden">3</div>
+        <div id="flash" class="flash"></div>
+      </div>
+
+      <p id="lyric-bar" class="lyric-bar">get ready for the beat…</p>
+
+      <div class="actions">
+        <button id="btn-capture" class="btn primary">Start 4 poses</button>
+        <button id="btn-retake" class="btn secondary hidden">Retake</button>
+        <button id="btn-send-link" class="btn primary hidden">Send the link</button>
+      </div>
+    </section>
+
+    <!-- Final Strip View -->
+    <section id="view-strip" class="view">
+      <p class="strip-heading">★ your strip</p>
+      <div class="strip-wrapper">
+        <canvas id="strip-canvas"></canvas>
+      </div>
+
+      <div class="actions">
+        <button id="btn-share-strip" class="btn primary">Share</button>
+        <button id="btn-save-strip" class="btn secondary">Save image</button>
+        <button id="btn-start-own" class="btn ghost">Start your own</button>
+      </div>
+    </section>
+
+    <!-- Share Link Modal -->
+    <div id="share-modal" class="modal hidden" role="dialog" aria-modal="true">
+      <div class="modal-card">
+        <h2>Send to your other half</h2>
+        <p class="modal-sub">When they open this link, they'll finish the other half of each pose.</p>
+        <div class="link-row">
+          <input id="share-url-input" type="text" readonly />
+          <button id="btn-copy-link" class="btn primary small">Copy</button>
+        </div>
+        <p id="copy-status" class="status-text"></p>
+        <div class="modal-actions">
+          <button id="btn-retry-send" class="btn secondary hidden">Try sending again</button>
+          <button id="btn-close-modal" class="btn ghost">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <footer id="demo-banner" class="demo-banner hidden">
+      demo mode · links only open in this browser
+    </footer>
+  </main>
+
+  <audio id="bg-audio" src="audio/song.mp3" preload="auto"></audio>
+  <script src="app.js"></script>
+</body>
+</html>
