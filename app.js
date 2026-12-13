@@ -26,10 +26,13 @@ const views = {
 
 const el = {
   landingDesc: document.getElementById('landing-desc'),
+  landingPreviewCard: document.getElementById('landing-preview-card'),
+  landingPartnerPreview: document.getElementById('landing-partner-preview'),
   btnStart: document.getElementById('btn-start'),
   btnStartOwnLanding: document.getElementById('btn-start-own-landing'),
   poseCounter: document.getElementById('pose-counter'),
   roleLabel: document.getElementById('role-label'),
+  stage: document.getElementById('stage'),
   videoLeft: document.getElementById('video-left'),
   videoRight: document.getElementById('video-right'),
   partnerImg: document.getElementById('partner-img'),
@@ -37,6 +40,7 @@ const el = {
   countdown: document.getElementById('countdown'),
   flash: document.getElementById('flash'),
   lyricBar: document.getElementById('lyric-bar'),
+  poseGrid: document.getElementById('pose-grid'),
   btnCapture: document.getElementById('btn-capture'),
   btnRetake: document.getElementById('btn-retake'),
   btnSendLink: document.getElementById('btn-send-link'),
@@ -54,6 +58,48 @@ const el = {
   bgAudio: document.getElementById('bg-audio')
 };
 
+// Render the 4-pose split preview grid
+function renderPoseGrid(container, leftFrames = [], rightFrames = [], activeIndex = -1) {
+  container.innerHTML = '';
+  for (let i = 0; i < 4; i++) {
+    const card = document.createElement('div');
+    card.className = 'pose-card' + (i === activeIndex ? ' active-pose' : '');
+
+    const leftHalf = document.createElement('div');
+    leftHalf.className = 'pose-card-half';
+    if (leftFrames[i]) {
+      const img = document.createElement('img');
+      img.src = leftFrames[i];
+      img.alt = `Pose ${i + 1} left`;
+      leftHalf.appendChild(img);
+    } else {
+      leftHalf.textContent = `pose ${i + 1}`;
+    }
+
+    const seam = document.createElement('div');
+    seam.className = 'pose-card-seam';
+
+    const rightHalf = document.createElement('div');
+    rightHalf.className = 'pose-card-half';
+    if (rightFrames[i]) {
+      const img = document.createElement('img');
+      img.src = rightFrames[i];
+      img.alt = `Pose ${i + 1} right`;
+      rightHalf.appendChild(img);
+    } else {
+      rightHalf.textContent = state.role === 'A' ? 'their half' : 'your turn';
+    }
+
+    const num = document.createElement('span');
+    num.className = 'pose-card-num';
+    num.textContent = `${i + 1}/4`;
+
+    card.append(leftHalf, seam, rightHalf, num);
+    container.appendChild(card);
+  }
+  container.classList.remove('hidden');
+}
+
 // Initialize app and check for ?id= in URL
 async function init() {
   const params = new URLSearchParams(window.location.search);
@@ -66,7 +112,9 @@ async function init() {
     if (loaded && loaded.frames?.length === 4) {
       state.partnerFrames = loaded.frames;
       el.landingDesc.textContent =
-        'Your friend already took their half! Tap Start to finish all 4 poses on the same beat.';
+        'Here are the 4 poses your partner took! Tap Start to finish the other half of each photo.';
+      el.landingPreviewCard.classList.add('hidden');
+      renderPoseGrid(el.landingPartnerPreview, state.partnerFrames, []);
       el.btnStartOwnLanding.classList.remove('hidden');
     } else {
       alert('This link expired or was created in demo mode on another browser.');
@@ -108,6 +156,8 @@ async function startCamera() {
     el.videoRight.srcObject = state.stream;
     el.videoRight.classList.remove('hidden');
     el.roleLabel.textContent = 'your half (right)';
+    // Show partner's 4 poses right below the booth before starting
+    renderPoseGrid(el.poseGrid, state.partnerFrames, [], 0);
   }
 }
 
@@ -118,7 +168,6 @@ function stopCamera() {
   }
 }
 
-// Simple Web Audio beat beep fallback if audio/song.mp3 isn't added yet
 function playBeep(freq = 660, duration = 0.08) {
   try {
     const ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -137,9 +186,7 @@ function playBeep(freq = 660, duration = 0.08) {
 
 function startMusic() {
   el.bgAudio.currentTime = 0;
-  el.bgAudio.play().catch(() => {
-    // No MP3 file found or autoplay blocked; Web Audio beat will guide the user
-  });
+  el.bgAudio.play().catch(() => {});
 }
 
 function stopMusic() {
@@ -156,7 +203,6 @@ function triggerFlash() {
   setTimeout(() => el.flash.classList.remove('active'), 80);
 }
 
-// Capture a center-cropped mirrored half-frame from the active video element
 function captureHalfFrame(videoEl) {
   const canvas = document.createElement('canvas');
   canvas.width = FRAME_HALF_W;
@@ -177,7 +223,6 @@ function captureHalfFrame(videoEl) {
     sy = (vh - sh) / 2;
   }
 
-  // Mirror horizontally to match preview
   ctx.translate(FRAME_HALF_W, 0);
   ctx.scale(-1, 1);
   ctx.drawImage(videoEl, sx, sy, sw, sh, 0, 0, FRAME_HALF_W, FRAME_HALF_H);
@@ -187,6 +232,7 @@ function captureHalfFrame(videoEl) {
 
 async function runCaptureSequence() {
   state.myFrames = [];
+  el.stage.classList.remove('hidden');
   el.btnCapture.classList.add('hidden');
   el.btnRetake.classList.add('hidden');
   el.btnSendLink.classList.add('hidden');
@@ -198,8 +244,11 @@ async function runCaptureSequence() {
     el.poseCounter.textContent = `${i + 1}/4`;
     el.lyricBar.textContent = POSES[i].lyric;
 
-    if (state.role === 'B') {
+    if (state.role === 'A') {
+      renderPoseGrid(el.poseGrid, state.myFrames, [], i);
+    } else {
       el.partnerImg.src = state.partnerFrames[i];
+      renderPoseGrid(el.poseGrid, state.partnerFrames, state.myFrames, i);
     }
 
     const stepMs = Math.floor(POSES[i].delayMs / 3);
@@ -214,13 +263,24 @@ async function runCaptureSequence() {
     triggerFlash();
     playBeep(1040, 0.12);
     state.myFrames.push(captureHalfFrame(activeVideo));
+
+    // Immediately show the photo that was just clicked
+    if (state.role === 'A') {
+      renderPoseGrid(el.poseGrid, state.myFrames, [], i);
+    } else {
+      renderPoseGrid(el.poseGrid, state.partnerFrames, state.myFrames, i);
+    }
+
     await sleep(350);
   }
 
   stopMusic();
 
   if (state.role === 'A') {
-    el.lyricBar.textContent = 'all 4 poses captured ★';
+    // Hide live camera so you can clearly review all 4 of your poses
+    el.stage.classList.add('hidden');
+    renderPoseGrid(el.poseGrid, state.myFrames, []);
+    el.lyricBar.textContent = 'review your 4 poses ★';
     el.btnSendLink.classList.remove('hidden');
     el.btnRetake.classList.remove('hidden');
   } else {
@@ -230,7 +290,6 @@ async function runCaptureSequence() {
   }
 }
 
-// Save session to Cloudflare KV API, or fall back to localStorage demo mode
 async function saveSession(frames) {
   try {
     const res = await fetch('/api/session', {
@@ -242,7 +301,6 @@ async function saveSession(frames) {
     const data = await res.json();
     return data.id;
   } catch (_) {
-    // Fallback for local testing without Cloudflare KV
     state.demoMode = true;
     el.demoBanner.classList.remove('hidden');
     const id = Math.random().toString(36).slice(2, 10);
@@ -275,7 +333,6 @@ function loadImage(src) {
   });
 }
 
-// Composite all 4 combined poses into a downloadable vertical photo strip
 async function renderPhotoStrip() {
   const pad = 28;
   const gap = 16;
@@ -292,17 +349,14 @@ async function renderPhotoStrip() {
   canvas.height = totalH;
   const ctx = canvas.getContext('2d');
 
-  // Paper background
   ctx.fillStyle = '#faf7f2';
   ctx.fillRect(0, 0, totalW, totalH);
 
-  // Header text
   ctx.fillStyle = '#1a1816';
   ctx.font = 'italic 38px "Instrument Serif", Georgia, serif';
   ctx.textAlign = 'center';
   ctx.fillText('other half', totalW / 2, 48);
 
-  // Draw each of the 4 paired poses
   for (let i = 0; i < 4; i++) {
     const y = headerH + i * (frameH + gap);
     const leftImg = await loadImage(state.partnerFrames[i]);
@@ -311,12 +365,10 @@ async function renderPhotoStrip() {
     ctx.drawImage(leftImg, pad, y, FRAME_HALF_W, frameH);
     ctx.drawImage(rightImg, pad + FRAME_HALF_W, y, FRAME_HALF_W, frameH);
 
-    // Subtle center seam
     ctx.fillStyle = 'rgba(255,255,255,0.6)';
     ctx.fillRect(pad + FRAME_HALF_W - 1, y, 2, frameH);
   }
 
-  // Footer date & tagline
   const dateStr = new Date().toLocaleDateString(undefined, {
     month: 'short',
     day: 'numeric',
@@ -342,6 +394,9 @@ el.btnStart.addEventListener('click', async () => {
 el.btnCapture.addEventListener('click', runCaptureSequence);
 
 el.btnRetake.addEventListener('click', () => {
+  el.stage.classList.remove('hidden');
+  el.poseGrid.classList.add('hidden');
+  el.poseGrid.innerHTML = '';
   el.btnSendLink.classList.add('hidden');
   el.btnRetake.classList.add('hidden');
   el.btnCapture.classList.remove('hidden');
