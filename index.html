@@ -22,11 +22,14 @@
         Take your half of every photo to the song, then send the link. Your friend finishes each pose on the same beat, from wherever they are.
       </p>
 
-      <div class="preview-card">
+      <div id="landing-preview-card" class="preview-card">
         <div class="preview-half left"><span>your half</span></div>
         <div class="preview-divider"></div>
         <div class="preview-half right"><span>their half</span></div>
       </div>
+
+      <!-- Shows Person A's 4 photos when Person B opens the link -->
+      <div id="landing-partner-preview" class="pose-grid hidden"></div>
 
       <div class="actions">
         <button id="btn-start" class="btn primary">Start</button>
@@ -59,6 +62,9 @@
       </div>
 
       <p id="lyric-bar" class="lyric-bar">get ready for the beat…</p>
+
+      <!-- Live 4-pose photo preview grid -->
+      <div id="pose-grid" class="pose-grid hidden"></div>
 
       <div class="actions">
         <button id="btn-capture" class="btn primary">Start 4 poses</button>
